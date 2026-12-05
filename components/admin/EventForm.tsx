@@ -120,6 +120,17 @@ export default function EventForm({ event }: { event?: AdminEvent }) {
       </label>
 
       <label className="afield">
+        <span>Ticket link (ticketing platform)</span>
+        <input
+          name="ticket_url"
+          type="text"
+          inputMode="url"
+          defaultValue={event?.ticket_url ?? ""}
+          placeholder="https://…"
+        />
+      </label>
+
+      <label className="afield">
         <span>Description</span>
         <textarea name="description" rows={4} defaultValue={event?.description ?? ""} />
       </label>

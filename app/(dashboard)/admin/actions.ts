@@ -49,10 +49,11 @@ function nullable(fd: FormData, key: string): string | null {
   const v = str(fd, key);
   return v === "" ? null : v;
 }
-function usdToFen(v: string): number {
+// Admin types the price in CNY (¥); stored as fen (¥1 = 100 fen).
+function cnyToFen(v: string): number {
   const n = Number(v);
   if (!Number.isFinite(n) || n < 0) return 0;
-  return Math.round(n * 800);
+  return Math.round(n * 100);
 }
 function intOrNull(v: string): number | null {
   if (v.trim() === "") return null;
@@ -65,6 +66,13 @@ function parseColor(v: string, def: string): string {
   if (!v) return def;
   if (!v.startsWith("#")) return "#" + v;
   return v;
+}
+
+// Accept "www.provider.com/x" as well as full URLs; store null when blank.
+function ticketUrl(fd: FormData): string | null {
+  const v = str(fd, "ticket_url");
+  if (!v) return null;
+  return /^https?:\/\//i.test(v) ? v : `https://${v}`;
 }
 
 function readEventInput(fd: FormData): EventInput {
@@ -85,6 +93,7 @@ function readEventInput(fd: FormData): EventInput {
     status_label: nullable(fd, "status_label"),
     hero_image: toDirectImageUrl(nullable(fd, "hero_image")) || null,
     description: nullable(fd, "description"),
+    ticket_url: ticketUrl(fd),
     featured: fd.get("featured") === "on" || fd.get("featured") === "true",
   };
 }
@@ -133,7 +142,7 @@ export async function saveTier(fd: FormData): Promise<void> {
   const input: TierInput = {
     name: str(fd, "name") || "Ticket",
     description: nullable(fd, "description"),
-    price_fen: usdToFen(str(fd, "price")),
+    price_fen: cnyToFen(str(fd, "price")),
     capacity: intOrNull(str(fd, "capacity")),
     sort: intOrNull(str(fd, "sort")) ?? 0,
   };

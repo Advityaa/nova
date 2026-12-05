@@ -23,10 +23,10 @@ export default function News({ news }: { news: NewsItem[] }) {
         <div className="r">As featured on SmartShanghai</div>
       </div>
       <div className="news">
-        {news.map((a) => (
+        {news.map((a, i) => (
           <a
             className="narticle"
-            key={a.href}
+            key={`${i}-${a.title}`}
             href={a.href}
             target="_blank"
             rel="noopener"

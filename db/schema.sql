@@ -138,3 +138,4 @@ create table if not exists users (
 create index if not exists users_email_idx on users (lower(email));
 
 alter table enquiries add column if not exists email text;
+alter table events add column if not exists ticket_url text;  -- external ticketing provider link

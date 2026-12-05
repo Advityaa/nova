@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import EventTickets from "@/components/EventTickets";
+import BuyTicketsButton from "@/components/BuyTicketsButton";
+import { priceRange } from "@/lib/data";
 import { getEventBySlug } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function EventPage({
   const event = await getEventBySlug(params.slug);
   if (!event) notFound();
 
-  const fromPrice = Math.min(...event.tiers.map((t) => t.p));
+  const range = priceRange(event.tiers);
 
   // Scope the accent to this event's mood color.
   const scope = {
@@ -49,7 +50,9 @@ export default async function EventPage({
       >
         <div className="bg">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={event.img} alt={event.name} />
+          <img className="poster-bg" src={event.img} alt="" aria-hidden="true" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className="poster" src={event.img} alt={event.name} />
         </div>
         <div className="hero-content shell" style={{ maxWidth: "none" }}>
           <a
@@ -74,8 +77,12 @@ export default async function EventPage({
               {event.venue}
               {event.area ? `, ${event.area}` : ""}
             </span>
-            <span className="sep">/</span>
-            <span>from ${fromPrice}</span>
+            {range && (
+              <>
+                <span className="sep">/</span>
+                <span>{range}</span>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -119,7 +126,13 @@ export default async function EventPage({
               <span className="eyebrow" style={{ display: "block", marginBottom: 16 }}>
                 Tickets
               </span>
-              <EventTickets event={event} />
+              {range && (
+                <div className="event-price">
+                  <span>Price range</span>
+                  <strong>{range}</strong>
+                </div>
+              )}
+              <BuyTicketsButton url={event.ticketUrl} className="co event-buy" />
             </div>
           </div>
         </section>

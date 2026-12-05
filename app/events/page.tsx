@@ -4,7 +4,7 @@ import EventCards from "@/components/EventCards";
 import Footer from "@/components/Footer";
 import TicketDrawer from "@/components/TicketDrawer";
 import { getOnsaleEvents, getFeaturedEvent } from "@/lib/db";
-import type { EventItem } from "@/lib/data";
+import { eventsMeta, type EventItem } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +19,7 @@ export default async function EventsPage() {
   } catch (err) {
     console.error("DB load failed:", err);
   }
-  const weekMeta = `${events.length} events · 14–24 Jul`;
+  const weekMeta = eventsMeta(events);
 
   return (
     <SiteProvider events={events} featuredId={featured?.id ?? null}>

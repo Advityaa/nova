@@ -13,7 +13,7 @@ import ContactForm from "@/components/ContactForm";
 import Footer from "@/components/Footer";
 import TicketDrawer from "@/components/TicketDrawer";
 import MusicPlayer from "@/components/MusicPlayer";
-import { NEWS, RESULTS, SERVICES, type EventItem } from "@/lib/data";
+import { NEWS, RESULTS, SERVICES, eventsMeta, type EventItem } from "@/lib/data";
 import {
   getFeaturedEvent,
   getGalleryImages,
@@ -39,7 +39,7 @@ export default async function Home() {
     console.error("Home DB load failed — rendering without dynamic data:", err);
   }
 
-  const weekMeta = `${events.length} events · 14–24 Jul`;
+  const weekMeta = eventsMeta(events);
 
   const jsonLd = {
     "@context": "https://schema.org",

@@ -32,7 +32,7 @@ export default function TierEditor({
             <input type="hidden" name="event_id" value={eventId} />
             <input name="name" defaultValue={t.name} />
             <input name="description" defaultValue={t.description ?? ""} />
-            <input name="price" type="number" step="0.01" min="0" defaultValue={t.price_fen / 800} />
+            <input name="price" type="number" step="0.01" min="0" defaultValue={t.price_fen / 100} />
             <input name="capacity" type="number" min="0" defaultValue={t.capacity ?? ""} />
             <span className="tier-sold">{t.sold}</span>
             <input name="sort" type="number" defaultValue={t.sort} />

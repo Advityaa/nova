@@ -24,8 +24,48 @@ export type EventItem = {
   img: string;
   status: string;
   desc: string;
+  ticketUrl?: string; // external ticketing provider link
+  startsAt?: string; // real start datetime (ISO), when set
   tiers: Tier[];
 };
+
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+/**
+ * Header text next to "Upcoming Events", built from the events themselves:
+ * "3 events · 14–24 Jul", "1 event · 25 Jul", "2 events · 28 Jul – 3 Aug".
+ * Dates are read in UTC, the same way the cards show DD.MM.
+ */
+export function eventsMeta(events: EventItem[]): string {
+  if (events.length === 0) return "No upcoming events";
+  const count = `${events.length} ${events.length === 1 ? "event" : "events"}`;
+  const times = events
+    .map((e) => (e.startsAt ? new Date(e.startsAt).getTime() : NaN))
+    .filter((t) => Number.isFinite(t));
+  if (times.length === 0) return count;
+  const first = new Date(Math.min(...times));
+  const last = new Date(Math.max(...times));
+  const d1 = first.getUTCDate();
+  const d2 = last.getUTCDate();
+  const m1 = MONTHS[first.getUTCMonth()];
+  const m2 = MONTHS[last.getUTCMonth()];
+  let range: string;
+  if (m1 === m2 && first.getUTCFullYear() === last.getUTCFullYear()) {
+    range = d1 === d2 ? `${d1} ${m1}` : `${d1}–${d2} ${m1}`;
+  } else {
+    range = `${d1} ${m1} – ${d2} ${m2}`;
+  }
+  return `${count} · ${range}`;
+}
+
+/** "CNY ¥118 – ¥188" (or "CNY ¥118" when all tiers cost the same). Null when no tiers. */
+export function priceRange(tiers: Tier[]): string | null {
+  if (!tiers.length) return null;
+  const prices = tiers.map((t) => t.p);
+  const lo = Math.min(...prices);
+  const hi = Math.max(...prices);
+  return lo === hi ? `CNY ¥${lo}` : `CNY ¥${lo} – ¥${hi}`;
+}
 
 export const EVENTS: EventItem[] = [
   {

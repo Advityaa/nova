@@ -57,6 +57,7 @@ type EventRow = {
   status_label: string | null;
   hero_image: string | null;
   description: string | null;
+  ticket_url: string | null;
   featured: boolean;
 };
 
@@ -113,6 +114,8 @@ function mapEvent(row: EventRow, tiers: TierRow[]): EventItem {
     img: toDirectImageUrl(row.hero_image),
     status: row.status_label ?? "",
     desc: row.description ?? "",
+    ticketUrl: row.ticket_url ?? undefined,
+    startsAt: row.starts_at ? new Date(row.starts_at).toISOString() : undefined,
     tiers: tiers
       .slice()
       .sort((a, b) => a.sort - b.sort)
@@ -408,6 +411,7 @@ export type AdminEvent = {
   status_label: string | null;
   hero_image: string | null;
   description: string | null;
+  ticket_url: string | null;
   featured: boolean;
 };
 
@@ -444,6 +448,7 @@ export type EventInput = {
   status_label: string | null;
   hero_image: string | null;
   description: string | null;
+  ticket_url: string | null;
   featured: boolean;
 };
 
@@ -489,12 +494,12 @@ export async function createEventAdmin(input: EventInput): Promise<string> {
     insert into events (
       slug, name, type, color, accent_ink, lineup, venue, area, address,
       weekday, starts_at, doors, status, status_label, hero_image,
-      description, featured
+      description, ticket_url, featured
     ) values (
       ${input.slug}, ${input.name}, ${input.type}, ${input.color}, ${input.accent_ink},
       ${input.lineup}, ${input.venue}, ${input.area}, ${input.address}, ${input.weekday},
       ${input.starts_at}, ${input.doors}, ${input.status}, ${input.status_label},
-      ${input.hero_image}, ${input.description}, ${input.featured}
+      ${input.hero_image}, ${input.description}, ${input.ticket_url}, ${input.featured}
     )
     returning id
   `;
@@ -516,7 +521,7 @@ export async function updateEventAdmin(
       weekday = ${input.weekday}, starts_at = ${input.starts_at}, doors = ${input.doors},
       status = ${input.status}, status_label = ${input.status_label},
       hero_image = ${input.hero_image}, description = ${input.description},
-      featured = ${input.featured}
+      ticket_url = ${input.ticket_url}, featured = ${input.featured}
     where id = ${id}
   `;
 }

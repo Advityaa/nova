@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { type EventItem } from "@/lib/data";
+import { type EventItem, priceRange } from "@/lib/data";
 import { useSite } from "./SiteProvider";
 
 function scrollTo(id: string) {
@@ -14,7 +14,7 @@ export default function HeroVideo({ event }: { event: EventItem }) {
   const mobileVideoRef = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState(false);
 
-  const fromPrice = Math.min(...event.tiers.map((t) => t.p));
+  const range = priceRange(event.tiers);
 
   function toggleSound() {
     const next = !soundOn;
@@ -72,7 +72,7 @@ export default function HeroVideo({ event }: { event: EventItem }) {
           <span>
             {event.venue}, {event.area}
           </span>
-          <span>from CNY ¥{fromPrice}</span>
+          {range && <span>{range}</span>}
         </div>
         <div className="hero-cta">
           <button className="buy" onClick={() => openDrawer(event.id)}>
