@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import EventForm from "@/components/admin/EventForm";
-import TierEditor from "@/components/admin/TierEditor";
-import { getEventByIdAdmin } from "@/lib/db";
+import EventPhotos from "@/components/admin/EventPhotos";
+import { getEventByIdAdmin, getGalleryImages, listEventPhotosAdmin } from "@/lib/db";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,11 @@ export default async function EditEventPage({
 }) {
   const data = await getEventByIdAdmin(params.id);
   if (!data) notFound();
-  const { event, tiers } = data;
+  const { event } = data;
+  const [photos, gallery] = await Promise.all([
+    listEventPhotosAdmin(event.id),
+    getGalleryImages().catch(() => [] as string[]),
+  ]);
 
   return (
     <div>
@@ -34,7 +38,7 @@ export default async function EditEventPage({
       </div>
 
       <div className="admin-card" style={{ marginTop: 18 }}>
-        <TierEditor eventId={event.id} tiers={tiers} />
+        <EventPhotos eventId={event.id} photos={photos} gallery={gallery} />
       </div>
     </div>
   );

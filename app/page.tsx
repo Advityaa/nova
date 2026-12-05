@@ -11,7 +11,7 @@ import Testimonials from "@/components/Testimonials";
 import SocialSelector from "@/components/SocialSelector";
 import ContactForm from "@/components/ContactForm";
 import Footer from "@/components/Footer";
-import TicketDrawer from "@/components/TicketDrawer";
+import SiteEventSheet from "@/components/SiteEventSheet";
 import MusicPlayer from "@/components/MusicPlayer";
 import { NEWS, RESULTS, SERVICES, eventsMeta, type EventItem } from "@/lib/data";
 import {
@@ -80,7 +80,7 @@ export default async function Home() {
       <SocialSelector />
       <Footer />
 
-      <TicketDrawer />
+      <SiteEventSheet />
       <MusicPlayer />
     </SiteProvider>
   );

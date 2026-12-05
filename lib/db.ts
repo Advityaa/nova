@@ -23,7 +23,14 @@ function connectionString(): string {
 
 let _neon: NeonQueryFunction<false, true> | null = null;
 function neonClient(): NeonQueryFunction<false, true> {
-  if (!_neon) _neon = neon(connectionString(), { fullResults: true });
+  // `cache: "no-store"`: Neon queries go over fetch(), and Next.js would
+  // otherwise keep their results in its Data Cache (for up to a year), so the
+  // site could show stale events. Always read fresh from the database.
+  if (!_neon)
+    _neon = neon(connectionString(), {
+      fullResults: true,
+      fetchOptions: { cache: "no-store" },
+    });
   return _neon;
 }
 
@@ -58,6 +65,12 @@ type EventRow = {
   hero_image: string | null;
   description: string | null;
   ticket_url: string | null;
+  price_from_fen: number | null;
+  price_to_fen: number | null;
+  highlights: string | null;
+  description_html: string | null;
+  address_zh: string | null;
+  experience_label: string | null;
   featured: boolean;
 };
 
@@ -97,7 +110,7 @@ function mapTier(row: TierRow): Tier {
   };
 }
 
-function mapEvent(row: EventRow, tiers: TierRow[]): EventItem {
+function mapEvent(row: EventRow, tiers: TierRow[], photos: string[] = []): EventItem {
   return {
     id: row.slug, // components key/lookup events by slug
     name: row.name,
@@ -115,12 +128,42 @@ function mapEvent(row: EventRow, tiers: TierRow[]): EventItem {
     status: row.status_label ?? "",
     desc: row.description ?? "",
     ticketUrl: row.ticket_url ?? undefined,
+    priceFrom: row.price_from_fen != null ? fenToCny(row.price_from_fen) : undefined,
+    priceTo: row.price_to_fen != null ? fenToCny(row.price_to_fen) : undefined,
+    highlights: splitLines(row.highlights),
+    descriptionHtml: row.description_html || undefined,
+    addressZh: row.address_zh || undefined,
+    pastPhotos: photos.length ? photos : undefined,
+    pastLabel: row.experience_label || undefined,
     startsAt: row.starts_at ? new Date(row.starts_at).toISOString() : undefined,
     tiers: tiers
       .slice()
       .sort((a, b) => a.sort - b.sort)
       .map(mapTier),
   };
+}
+
+function splitLines(v: string | null): string[] | undefined {
+  const lines = (v ?? "").split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  return lines.length ? lines : undefined;
+}
+
+/** Past-experience photos for an event. Never breaks the page: [] on error
+ *  (e.g. before the event_photos table exists). */
+async function photosFor(eventId: string): Promise<string[]> {
+  try {
+    const { rows } = await sql<{ url: string }>`
+      select url from event_photos where event_id = ${eventId} order by sort asc, created_at asc
+    `;
+    return rows.map((r) => toDirectImageUrl(r.url));
+  } catch {
+    return [];
+  }
+}
+
+async function loadEvent(row: EventRow): Promise<EventItem> {
+  const [tiers, photos] = await Promise.all([tiersFor(row.id), photosFor(row.id)]);
+  return mapEvent(row, tiers, photos);
 }
 
 /** Tiers for a single event (by id), in display order. */
@@ -140,7 +183,7 @@ export async function getOnsaleEvents(): Promise<EventItem[]> {
     where status = 'onsale'
     order by starts_at asc nulls last, created_at asc
   `;
-  return Promise.all(rows.map(async (r) => mapEvent(r, await tiersFor(r.id))));
+  return Promise.all(rows.map(loadEvent));
 }
 
 /** The featured event for the hero (falls back to the first on-sale event). */
@@ -152,7 +195,7 @@ export async function getFeaturedEvent(): Promise<EventItem | null> {
   `;
   const row = rows[0];
   if (!row) return null;
-  return mapEvent(row, await tiersFor(row.id));
+  return loadEvent(row);
 }
 
 /** A single event by slug, with its tiers (for the detail page & drawer). */
@@ -162,7 +205,7 @@ export async function getEventBySlug(slug: string): Promise<EventItem | null> {
   `;
   const row = rows[0];
   if (!row) return null;
-  return mapEvent(row, await tiersFor(row.id));
+  return loadEvent(row);
 }
 
 /** All event slugs (useful for sitemaps / static params later). */
@@ -412,6 +455,12 @@ export type AdminEvent = {
   hero_image: string | null;
   description: string | null;
   ticket_url: string | null;
+  price_from_fen: number | null;
+  price_to_fen: number | null;
+  highlights: string | null;
+  description_html: string | null;
+  address_zh: string | null;
+  experience_label: string | null;
   featured: boolean;
 };
 
@@ -449,6 +498,12 @@ export type EventInput = {
   hero_image: string | null;
   description: string | null;
   ticket_url: string | null;
+  price_from_fen: number | null;
+  price_to_fen: number | null;
+  highlights: string | null;
+  description_html: string | null;
+  address_zh: string | null;
+  experience_label: string | null;
   featured: boolean;
 };
 
@@ -494,12 +549,16 @@ export async function createEventAdmin(input: EventInput): Promise<string> {
     insert into events (
       slug, name, type, color, accent_ink, lineup, venue, area, address,
       weekday, starts_at, doors, status, status_label, hero_image,
-      description, ticket_url, featured
+      description, ticket_url, price_from_fen, price_to_fen,
+      highlights, description_html, address_zh, experience_label, featured
     ) values (
       ${input.slug}, ${input.name}, ${input.type}, ${input.color}, ${input.accent_ink},
       ${input.lineup}, ${input.venue}, ${input.area}, ${input.address}, ${input.weekday},
       ${input.starts_at}, ${input.doors}, ${input.status}, ${input.status_label},
-      ${input.hero_image}, ${input.description}, ${input.ticket_url}, ${input.featured}
+      ${input.hero_image}, ${input.description}, ${input.ticket_url},
+      ${input.price_from_fen}, ${input.price_to_fen},
+      ${input.highlights}, ${input.description_html}, ${input.address_zh},
+      ${input.experience_label}, ${input.featured}
     )
     returning id
   `;
@@ -521,7 +580,11 @@ export async function updateEventAdmin(
       weekday = ${input.weekday}, starts_at = ${input.starts_at}, doors = ${input.doors},
       status = ${input.status}, status_label = ${input.status_label},
       hero_image = ${input.hero_image}, description = ${input.description},
-      ticket_url = ${input.ticket_url}, featured = ${input.featured}
+      ticket_url = ${input.ticket_url},
+      price_from_fen = ${input.price_from_fen}, price_to_fen = ${input.price_to_fen},
+      highlights = ${input.highlights}, description_html = ${input.description_html},
+      address_zh = ${input.address_zh}, experience_label = ${input.experience_label},
+      featured = ${input.featured}
     where id = ${id}
   `;
 }
@@ -555,6 +618,42 @@ export async function updateTierAdmin(
 
 export async function deleteTierAdmin(tierId: string): Promise<void> {
   await sql`delete from ticket_tiers where id = ${tierId}`;
+}
+
+// ---- Event photos (past experience; separate from the main Gallery) ----
+export type AdminEventPhoto = { id: string; url: string; sort: number };
+
+export async function listEventPhotosAdmin(eventId: string): Promise<AdminEventPhoto[]> {
+  try {
+    const { rows } = await sql<AdminEventPhoto>`
+      select id, url, sort from event_photos where event_id = ${eventId} order by sort asc, created_at asc
+    `;
+    return rows;
+  } catch {
+    return []; // table not created yet
+  }
+}
+
+export async function addEventPhotosAdmin(eventId: string, urls: string[]): Promise<void> {
+  const { rows } = await sql<{ next: number }>`
+    select coalesce(max(sort) + 1, 0)::int as next from event_photos where event_id = ${eventId}
+  `;
+  let sort = rows[0]?.next ?? 0;
+  for (const url of urls) {
+    await sql`insert into event_photos (event_id, url, sort) values (${eventId}, ${url}, ${sort})`;
+    sort++;
+  }
+}
+
+export async function deleteEventPhotoAdmin(id: string): Promise<void> {
+  await sql`delete from event_photos where id = ${id}`;
+}
+
+/** Saves a new display order: ids in the order they should appear. */
+export async function reorderEventPhotosAdmin(eventId: string, ids: string[]): Promise<void> {
+  for (let i = 0; i < ids.length; i++) {
+    await sql`update event_photos set sort = ${i} where id = ${ids[i]} and event_id = ${eventId}`;
+  }
 }
 
 // ---- Gallery ----

@@ -14,7 +14,7 @@ export default function HeroVideo({ event }: { event: EventItem }) {
   const mobileVideoRef = useRef<HTMLVideoElement>(null);
   const [soundOn, setSoundOn] = useState(false);
 
-  const range = priceRange(event.tiers);
+  const range = priceRange(event);
 
   function toggleSound() {
     const next = !soundOn;

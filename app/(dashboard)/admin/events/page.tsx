@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { listEventsAdmin } from "@/lib/db";
+import { priceRange } from "@/lib/data";
 import { deleteEvent } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -25,17 +26,16 @@ export default async function AdminEventsPage() {
         </div>
       ) : (
         <div className="admin-table">
-          <div className="at-head at-events" style={{ gridTemplateColumns: '60px 2fr 1.5fr 1fr 1fr 1fr 100px' }}>
+          <div className="at-head at-events" style={{ gridTemplateColumns: '60px 2fr 1.5fr 1fr 1.4fr 100px' }}>
             <span></span>
             <span>Event</span>
             <span>When</span>
             <span>Status</span>
-            <span>Tiers</span>
-            <span>Sold</span>
+            <span>Price</span>
             <span></span>
           </div>
           {events.map((e) => (
-            <div className="at-row at-events" key={e.id} style={{ gridTemplateColumns: '60px 2fr 1.5fr 1fr 1fr 1fr 100px', alignItems: 'center' }}>
+            <div className="at-row at-events" key={e.id} style={{ gridTemplateColumns: '60px 2fr 1.5fr 1fr 1.4fr 100px', alignItems: 'center' }}>
               <div style={{ width: '48px', height: '48px', borderRadius: '4px', overflow: 'hidden', background: 'var(--bg-soft)' }}>
                 {e.hero_image ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -58,8 +58,12 @@ export default async function AdminEventsPage() {
               <span>
                 <em className={`at-status s-${e.status}`} style={{ textTransform: 'capitalize', fontSize: '0.8rem' }}>{e.status}</em>
               </span>
-              <span>{e.tier_count}</span>
-              <span style={{ fontWeight: 600 }}>{e.sold_total}</span>
+              <span style={{ fontSize: '0.9rem' }}>
+                {priceRange({
+                  priceFrom: e.price_from_fen != null ? e.price_from_fen / 100 : undefined,
+                  priceTo: e.price_to_fen != null ? e.price_to_fen / 100 : undefined,
+                }) ?? "—"}
+              </span>
               <span className="at-actions" style={{ justifyContent: 'flex-end' }}>
                 <Link href={`/admin/events/${e.id}/edit`} className="admin-mini">
                   Edit

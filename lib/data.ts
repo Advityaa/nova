@@ -25,6 +25,13 @@ export type EventItem = {
   status: string;
   desc: string;
   ticketUrl?: string; // external ticketing provider link
+  priceFrom?: number; // display price range in CNY (set in admin)
+  priceTo?: number;
+  highlights?: string[];
+  descriptionHtml?: string; // sanitized rich text (admin editor)
+  addressZh?: string;
+  pastPhotos?: string[];
+  pastLabel?: string;
   startsAt?: string; // real start datetime (ISO), when set
   tiers: Tier[];
 };
@@ -58,13 +65,19 @@ export function eventsMeta(events: EventItem[]): string {
   return `${count} · ${range}`;
 }
 
-/** "CNY ¥118 – ¥188" (or "CNY ¥118" when all tiers cost the same). Null when no tiers. */
-export function priceRange(tiers: Tier[]): string | null {
-  if (!tiers.length) return null;
-  const prices = tiers.map((t) => t.p);
-  const lo = Math.min(...prices);
-  const hi = Math.max(...prices);
-  return lo === hi ? `CNY ¥${lo}` : `CNY ¥${lo} – ¥${hi}`;
+/**
+ * Price text from the admin's "Price from / Price to" fields:
+ * both → "CNY ¥588 – ¥888", only from → "From CNY ¥588",
+ * only to (or equal) → "CNY ¥888", neither → null (hidden).
+ */
+export function priceRange(
+  ev: Pick<EventItem, "priceFrom" | "priceTo">
+): string | null {
+  const { priceFrom: lo, priceTo: hi } = ev;
+  if (lo == null && hi == null) return null;
+  if (lo != null && hi != null) return lo === hi ? `CNY ¥${lo}` : `CNY ¥${lo} – ¥${hi}`;
+  if (lo != null) return `From CNY ¥${lo}`;
+  return `CNY ¥${hi}`;
 }
 
 export const EVENTS: EventItem[] = [

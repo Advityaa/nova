@@ -14,6 +14,7 @@ type SiteContextValue = {
   openDrawer: (id: string) => void;
   closeDrawer: () => void;
   drawerEvent: EventItem | null;
+  events: EventItem[];
 };
 
 const SiteContext = createContext<SiteContextValue | null>(null);
@@ -74,19 +75,17 @@ export default function SiteProvider({
       if (!ev) return;
       setRoom(ev.color, ev.ink);
       setDrawerEvent(ev);
-      document.body.style.overflow = "hidden";
     },
     [events]
   );
 
   const closeDrawer = useCallback(() => {
     setDrawerEvent(null);
-    document.body.style.overflow = "";
     if (featured) setRoom(featured.color, featured.ink);
   }, [featured]);
 
   return (
-    <SiteContext.Provider value={{ openDrawer, closeDrawer, drawerEvent }}>
+    <SiteContext.Provider value={{ openDrawer, closeDrawer, drawerEvent, events }}>
       {children}
     </SiteContext.Provider>
   );

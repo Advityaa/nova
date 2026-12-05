@@ -5,8 +5,12 @@ import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { auth } from "@/auth";
 import { toDirectImageUrl } from "@/lib/imageUrl";
+import { htmlToText, sanitizeDescription } from "@/lib/richText.server";
 import {
+  addEventPhotosAdmin,
   addGalleryImageAdmin,
+  deleteEventPhotoAdmin,
+  reorderEventPhotosAdmin,
   addTierAdmin,
   countOwners,
   createEventAdmin,
@@ -75,7 +79,21 @@ function ticketUrl(fd: FormData): string | null {
   return /^https?:\/\//i.test(v) ? v : `https://${v}`;
 }
 
+// Optional CNY price → fen; blank or invalid → null (not shown).
+function optionalPriceFen(fd: FormData, key: string): number | null {
+  const v = str(fd, key);
+  if (!v) return null;
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : null;
+}
+
 function readEventInput(fd: FormData): EventInput {
+  const descriptionHtml = sanitizeDescription(str(fd, "description_html"));
+  const highlights = str(fd, "highlights")
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .join("\n");
   return {
     slug: str(fd, "slug"),
     name: str(fd, "name"),
@@ -92,8 +110,15 @@ function readEventInput(fd: FormData): EventInput {
     status: str(fd, "status") || "draft",
     status_label: nullable(fd, "status_label"),
     hero_image: toDirectImageUrl(nullable(fd, "hero_image")) || null,
-    description: nullable(fd, "description"),
+    // Plain-text copy of the formatted description (search / previews).
+    description: htmlToText(descriptionHtml),
+    description_html: descriptionHtml,
+    highlights: highlights || null,
+    address_zh: nullable(fd, "address_zh"),
+    experience_label: nullable(fd, "experience_label"),
     ticket_url: ticketUrl(fd),
+    price_from_fen: optionalPriceFen(fd, "price_from"),
+    price_to_fen: optionalPriceFen(fd, "price_to"),
     featured: fd.get("featured") === "on" || fd.get("featured") === "true",
   };
 }
@@ -110,6 +135,13 @@ export async function saveEvent(
   const input = readEventInput(fd);
   if (!input.slug || !input.name) {
     return { error: "Slug and name are required." };
+  }
+  if (
+    input.price_from_fen != null &&
+    input.price_to_fen != null &&
+    input.price_to_fen < input.price_from_fen
+  ) {
+    return { error: "\"Price to\" can't be lower than \"Price from\"." };
   }
   try {
     if (id) await updateEventAdmin(id, input);
@@ -263,4 +295,34 @@ export async function changeOwnPassword(
   const hash = await bcrypt.hash(next, 10);
   await updateUserPasswordAdmin(user.id, hash);
   return { ok: true };
+}
+
+// ============================================================
+// Event photos (past experience) — called from the admin photo manager
+// ============================================================
+function revalidateEvent(eventId: string) {
+  revalidatePath(`/admin/events/${eventId}/edit`);
+  revalidatePath("/", "layout");
+}
+
+export async function addEventPhotos(eventId: string, urls: string[]): Promise<void> {
+  await requireSession();
+  const clean = urls.map((u) => toDirectImageUrl(u)).filter(Boolean);
+  if (!eventId || !clean.length) return;
+  await addEventPhotosAdmin(eventId, clean);
+  revalidateEvent(eventId);
+}
+
+export async function removeEventPhoto(eventId: string, photoId: string): Promise<void> {
+  await requireSession();
+  if (!photoId) return;
+  await deleteEventPhotoAdmin(photoId);
+  revalidateEvent(eventId);
+}
+
+export async function reorderEventPhotos(eventId: string, ids: string[]): Promise<void> {
+  await requireSession();
+  if (!eventId || !ids.length) return;
+  await reorderEventPhotosAdmin(eventId, ids);
+  revalidateEvent(eventId);
 }

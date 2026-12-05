@@ -2,7 +2,7 @@ import SiteProvider from "@/components/SiteProvider";
 import Nav from "@/components/Nav";
 import EventCards from "@/components/EventCards";
 import Footer from "@/components/Footer";
-import TicketDrawer from "@/components/TicketDrawer";
+import SiteEventSheet from "@/components/SiteEventSheet";
 import { getOnsaleEvents, getFeaturedEvent } from "@/lib/db";
 import { eventsMeta, type EventItem } from "@/lib/data";
 
@@ -28,7 +28,7 @@ export default async function EventsPage() {
         <EventCards events={events} weekMeta={weekMeta} />
       </main>
       <Footer />
-      <TicketDrawer />
+      <SiteEventSheet />
     </SiteProvider>
   );
 }

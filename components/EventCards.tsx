@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { type EventItem, priceRange } from "@/lib/data";
 import { useSite } from "./SiteProvider";
 
 function EventCard({ event }: { event: EventItem }) {
   const { openDrawer } = useSite();
-  const range = priceRange(event.tiers);
+  const range = priceRange(event);
 
   return (
     <div
@@ -60,14 +60,40 @@ export default function EventCards({
   events: EventItem[];
   weekMeta: string;
 }) {
-  // Phones: the cards row is a swipeable carousel (pure CSS scroll-snap);
-  // this only tracks which card is in front, for the dots.
+  // The cards row scrolls sideways (CSS scroll-snap) on phones and desktop.
+  // This tracks which card is in front (phone dots) and whether the desktop
+  // arrows can move.
   const trackRef = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const [edges, setEdges] = useState({ prev: false, next: false });
+
+  function updateEdges() {
+    const el = trackRef.current;
+    if (!el) return;
+    setEdges({
+      prev: el.scrollLeft > 2,
+      next: el.scrollLeft + el.clientWidth < el.scrollWidth - 2,
+    });
+  }
+
+  useEffect(() => {
+    updateEdges();
+    window.addEventListener("resize", updateEdges);
+    return () => window.removeEventListener("resize", updateEdges);
+  }, [events.length]);
+
+  function step(dir: -1 | 1) {
+    const el = trackRef.current;
+    const card = el?.children[0] as HTMLElement | undefined;
+    if (!el || !card) return;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    el.scrollBy({ left: dir * (card.offsetWidth + gap), behavior: "smooth" });
+  }
 
   function onScroll() {
     const el = trackRef.current;
     if (!el) return;
+    updateEdges();
     const cards = Array.from(el.children) as HTMLElement[];
     // Scrolled to the end: the last card can't reach the left edge.
     if (el.scrollLeft + el.clientWidth >= el.scrollWidth - 2) {
@@ -107,15 +133,39 @@ export default function EventCards({
           {weekMeta}
         </div>
       </div>
-      <div
-        className={`cards${events.length === 1 ? " single" : ""}`}
-        id="cards"
-        ref={trackRef}
-        onScroll={onScroll}
-      >
-        {events.map((e) => (
-          <EventCard key={e.id} event={e} />
-        ))}
+      <div className="cards-wrap">
+        <div
+          className={`cards${events.length === 1 ? " single" : ""}${events.length <= 2 ? " few" : ""}`}
+          id="cards"
+          ref={trackRef}
+          onScroll={onScroll}
+        >
+          {events.map((e) => (
+            <EventCard key={e.id} event={e} />
+          ))}
+        </div>
+        <button
+          type="button"
+          className={`cnav cnav-prev${edges.prev ? " on" : ""}`}
+          aria-label="Previous events"
+          tabIndex={edges.prev ? 0 : -1}
+          onClick={() => step(-1)}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          className={`cnav cnav-next${edges.next ? " on" : ""}`}
+          aria-label="More events"
+          tabIndex={edges.next ? 0 : -1}
+          onClick={() => step(1)}
+        >
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 5l7 7-7 7" />
+          </svg>
+        </button>
       </div>
       {events.length > 1 && (
         <div className="cdots" role="tablist" aria-label="Events">

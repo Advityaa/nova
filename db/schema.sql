@@ -139,3 +139,22 @@ create index if not exists users_email_idx on users (lower(email));
 
 alter table enquiries add column if not exists email text;
 alter table events add column if not exists ticket_url text;  -- external ticketing provider link
+-- display-only price range (tickets are sold on the external provider)
+alter table events add column if not exists price_from_fen integer;
+alter table events add column if not exists price_to_fen integer;
+
+-- event drawer revamp
+alter table events add column if not exists highlights text;        -- one per line
+alter table events add column if not exists description_html text;  -- sanitized rich text from the admin editor
+alter table events add column if not exists address_zh text;        -- Chinese address for drivers
+alter table events add column if not exists experience_label text;  -- e.g. "From NYE 2026"
+
+-- past-experience photos per event (kept separate from the main Gallery)
+create table if not exists event_photos (
+  id         uuid primary key default gen_random_uuid(),
+  event_id   uuid not null references events (id) on delete cascade,
+  url        text not null,
+  sort       integer not null default 0,
+  created_at timestamptz not null default now()
+);
+create index if not exists event_photos_event_idx on event_photos (event_id, sort);

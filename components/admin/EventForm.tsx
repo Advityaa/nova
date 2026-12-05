@@ -5,6 +5,8 @@ import { useFormState, useFormStatus } from "react-dom";
 import { saveEvent, type FormState } from "@/app/(dashboard)/admin/actions";
 import type { AdminEvent } from "@/lib/db";
 import ImageUploader from "./ImageUploader";
+import DescriptionEditor from "./DescriptionEditor";
+import { plainToHtml } from "@/lib/richText";
 
 const TYPES = ["Upcoming", "Rooftop", "Pool", "House", "Event"];
 const STATUSES = ["draft", "onsale", "soldout", "past"];
@@ -79,8 +81,18 @@ export default function EventForm({ event }: { event?: AdminEvent }) {
       </div>
 
       <label className="afield">
-        <span>Lineup</span>
-        <input name="lineup" defaultValue={event?.lineup ?? ""} placeholder="SEVENN — Afterlife (USA)" />
+        <span>Lineup (separate artists with /)</span>
+        <input name="lineup" defaultValue={event?.lineup ?? ""} placeholder="e.g. NAZ / GERRY BEATZ / MORI" />
+      </label>
+
+      <label className="afield">
+        <span>Highlights — one per line (shown as a swipeable row)</span>
+        <textarea
+          name="highlights"
+          rows={4}
+          defaultValue={event?.highlights ?? ""}
+          placeholder={"e.g.\n2 stages · 32F & 33F\nRooftop skyline countdown\nAll-night free-flow drinks"}
+        />
       </label>
 
       <div className="afg-row">
@@ -99,6 +111,11 @@ export default function EventForm({ event }: { event?: AdminEvent }) {
         <input name="address" defaultValue={event?.address ?? ""} />
       </label>
 
+      <label className="afield">
+        <span>Chinese address — for taxi drivers (中文地址)</span>
+        <input name="address_zh" defaultValue={event?.address_zh ?? ""} placeholder="e.g. 上海市虹口区黄浦路199号 外滩茂悦大酒店 32楼" />
+      </label>
+
       <div className="afg-row">
         <label className="afield">
           <span>Starts at</span>
@@ -110,7 +127,7 @@ export default function EventForm({ event }: { event?: AdminEvent }) {
         </label>
         <label className="afield">
           <span>Doors / time</span>
-          <input name="doors" defaultValue={event?.doors ?? ""} placeholder="23:00–late" />
+          <input name="doors" defaultValue={event?.doors ?? ""} placeholder="e.g. 8PM – late" />
         </label>
       </div>
 
@@ -118,6 +135,31 @@ export default function EventForm({ event }: { event?: AdminEvent }) {
         <span>Hero image</span>
         <ImageUploader name="hero_image" defaultValue={event?.hero_image ?? ""} />
       </label>
+
+      <div className="afg-row">
+        <label className="afield">
+          <span>Price from (¥)</span>
+          <input
+            name="price_from"
+            type="number"
+            min="0"
+            step="1"
+            defaultValue={event?.price_from_fen != null ? event.price_from_fen / 100 : ""}
+            placeholder="e.g. 588"
+          />
+        </label>
+        <label className="afield">
+          <span>Price to (¥) — optional</span>
+          <input
+            name="price_to"
+            type="number"
+            min="0"
+            step="1"
+            defaultValue={event?.price_to_fen != null ? event.price_to_fen / 100 : ""}
+            placeholder="e.g. 888"
+          />
+        </label>
+      </div>
 
       <label className="afield">
         <span>Ticket link (ticketing platform)</span>
@@ -130,10 +172,23 @@ export default function EventForm({ event }: { event?: AdminEvent }) {
         />
       </label>
 
-      <label className="afield">
+      <div className="afield">
         <span>Description</span>
-        <textarea name="description" rows={4} defaultValue={event?.description ?? ""} />
+        <DescriptionEditor
+          name="description_html"
+          initialHtml={event?.description_html || plainToHtml(event?.description ?? "")}
+        />
+      </div>
+
+      <label className="afield">
+        <span>Past photos label (optional)</span>
+        <input name="experience_label" defaultValue={event?.experience_label ?? ""} placeholder="e.g. From NYE 2026" />
       </label>
+      {!event && (
+        <p className="ephotos-empty" style={{ margin: 0 }}>
+          After saving, open the event again to add past experience photos.
+        </p>
+      )}
 
       {state?.error && <div className="admin-error">{state.error}</div>}
 
