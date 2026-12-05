@@ -184,6 +184,40 @@ function Menu({ title, onClose, children }: { title: string; onClose: () => void
   );
 }
 
+// Description with "Read more". Rendered with key={event id}, so every event
+// starts collapsed with its own fresh state (switching events used to keep the
+// previous event's "expanded" state and lose the button).
+function AboutText({ html, text }: { html?: string; text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [clamped, setClamped] = useState(false);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || open) return;
+    const measure = () => setClamped(el.scrollHeight > el.clientHeight + 4);
+    measure();
+    const ro = new ResizeObserver(measure); // fonts loading, rotation, resize
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [open, html, text]);
+
+  return (
+    <>
+      <div
+        ref={ref}
+        className={`${s.about} ${open ? s.aboutOpen : ""}`}
+        {...(html
+          ? { dangerouslySetInnerHTML: { __html: html } }
+          : { children: text.split(/\n\s*\n/).map((p, n) => <p key={n}>{p}</p>) })}
+      />
+      {clamped && !open && (
+        <button className={s.more} onClick={() => setOpen(true)}>Read more</button>
+      )}
+    </>
+  );
+}
+
 function Section({ title, sub, children }: { title: string; sub?: string; children: ReactNode }) {
   return (
     <section className={s.sec}>
@@ -218,9 +252,6 @@ export default function EventSheet({
   useEffect(() => { if (event) setEv(event); }, [event]);
 
   const scroller = useRef<HTMLDivElement>(null);
-  const aboutRef = useRef<HTMLDivElement>(null);
-  const [aboutOpen, setAboutOpen] = useState(false);
-  const [aboutClamped, setAboutClamped] = useState(false);
   const [lightbox, setLightbox] = useState<{ images: string[]; start: number } | null>(null);
   const [menu, setMenu] = useState<null | "cal" | "table">(null);
   const [toast, setToast] = useState("");
@@ -231,16 +262,11 @@ export default function EventSheet({
 
   // Reset per event
   useEffect(() => {
-    setAboutOpen(false);
     setMenu(null);
     setCountdown(countdownText(ev?.startsAt));
     scroller.current?.scrollTo({ top: 0 });
   }, [ev?.id, ev?.startsAt]);
 
-  useLayoutEffect(() => {
-    const el = aboutRef.current;
-    if (el) setAboutClamped(el.scrollHeight > el.clientHeight + 4);
-  }, [ev?.id, open]);
 
   // Lock the page behind (works on iOS too), Esc + phone back button close.
   useEffect(() => {
@@ -416,16 +442,7 @@ export default function EventSheet({
 
             {(ev.descriptionHtml || ev.desc) && (
               <Section title="About the night">
-                <div
-                  ref={aboutRef}
-                  className={`${s.about} ${aboutOpen ? s.aboutOpen : ""}`}
-                  {...(ev.descriptionHtml
-                    ? { dangerouslySetInnerHTML: { __html: ev.descriptionHtml } }
-                    : { children: ev.desc.split(/\n\s*\n/).map((p, n) => <p key={n}>{p}</p>) })}
-                />
-                {aboutClamped && !aboutOpen && (
-                  <button className={s.more} onClick={() => setAboutOpen(true)}>Read more</button>
-                )}
+                <AboutText key={ev.id} html={ev.descriptionHtml} text={ev.desc} />
               </Section>
             )}
 
