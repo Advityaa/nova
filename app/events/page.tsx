@@ -4,7 +4,7 @@ import EventCards from "@/components/EventCards";
 import Footer from "@/components/Footer";
 import SiteEventSheet from "@/components/SiteEventSheet";
 import { getOnsaleEvents, getFeaturedEvent } from "@/lib/db";
-import { eventsMeta, type EventItem } from "@/lib/data";
+import { eventsMeta, eventsHeading, type EventItem } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +25,7 @@ export default async function EventsPage() {
     <SiteProvider events={events} featuredId={featured?.id ?? null}>
       <Nav />
       <main className="shell" style={{ paddingTop: '120px', minHeight: '80vh' }}>
-        <EventCards events={events} weekMeta={weekMeta} />
+        <EventCards events={events} weekMeta={weekMeta} heading={eventsHeading(events)} />
       </main>
       <Footer />
       <SiteEventSheet />

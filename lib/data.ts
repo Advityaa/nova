@@ -39,6 +39,32 @@ export type EventItem = {
 const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 
 /**
+ * Heading for the events section, picked from the event dates:
+ * "This week" if every dated event starts within the next 7 days,
+ * "This month" if they're all in the current month, otherwise "Coming up".
+ * Event times are stored as Shanghai wall-clock in UTC, so "today" is
+ * computed in Shanghai time (UTC+8) to match.
+ */
+export function eventsHeading(events: EventItem[], now: Date = new Date()): string {
+  const DAY = 86400000;
+  const sh = new Date(now.getTime() + 8 * 3600000); // Shanghai wall-clock
+  const today = Date.UTC(sh.getUTCFullYear(), sh.getUTCMonth(), sh.getUTCDate());
+  const days = events
+    .map((e) => (e.startsAt ? new Date(e.startsAt) : null))
+    .filter((d): d is Date => !!d && !Number.isNaN(d.getTime()))
+    .map((d) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))
+    .filter((t) => t >= today);
+  if (!days.length) return "Coming up";
+  if (days.every((t) => t < today + 7 * DAY)) return "This week";
+  const ym = (t: number) => {
+    const d = new Date(t);
+    return d.getUTCFullYear() * 12 + d.getUTCMonth();
+  };
+  if (days.every((t) => ym(t) === ym(today))) return "This month";
+  return "Coming up";
+}
+
+/**
  * Header text next to "Upcoming Events", built from the events themselves:
  * "3 events · 14–24 Jul", "1 event · 25 Jul", "2 events · 28 Jul – 3 Aug".
  * Dates are read in UTC, the same way the cards show DD.MM.

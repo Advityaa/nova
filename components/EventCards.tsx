@@ -56,9 +56,11 @@ function EventCard({ event }: { event: EventItem }) {
 export default function EventCards({
   events,
   weekMeta,
+  heading = "Coming up",
 }: {
   events: EventItem[];
   weekMeta: string;
+  heading?: string;
 }) {
   // The cards row scrolls sideways (CSS scroll-snap) on phones and desktop.
   // This tracks which card is in front (phone dots) and whether the desktop
@@ -127,7 +129,7 @@ export default function EventCards({
       <div className="sec-head">
         <div className="l">
           <span className="eyebrow">Upcoming Events</span>
-          <h2>This week</h2>
+          <h2>{heading}</h2>
         </div>
         <div className="r" id="weekMeta">
           {weekMeta}

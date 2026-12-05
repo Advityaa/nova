@@ -13,7 +13,7 @@ import ContactForm from "@/components/ContactForm";
 import Footer from "@/components/Footer";
 import SiteEventSheet from "@/components/SiteEventSheet";
 import MusicPlayer from "@/components/MusicPlayer";
-import { NEWS, RESULTS, SERVICES, eventsMeta, type EventItem } from "@/lib/data";
+import { NEWS, RESULTS, SERVICES, eventsMeta, eventsHeading, type EventItem } from "@/lib/data";
 import {
   getFeaturedEvent,
   getGalleryImages,
@@ -67,7 +67,7 @@ export default async function Home() {
       <SponsorMarquee />
 
       <main className="shell">
-        <EventCards events={events} weekMeta={weekMeta} />
+        <EventCards events={events} weekMeta={weekMeta} heading={eventsHeading(events)} />
         <Gallery images={gallery} limit={5} />
         <TrackRecord results={RESULTS} />
         <News news={NEWS.slice(0, 3)} />
